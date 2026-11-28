@@ -41,3 +41,7 @@ func stringPointer(s types.String) *string {
 	r := s.ValueString()
 	return &r
 }
+
+func isEmptySet(s types.Set) bool {
+	return !s.IsNull() && !s.IsUnknown() && len(s.Elements()) == 0
+}

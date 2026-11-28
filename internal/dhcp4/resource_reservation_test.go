@@ -325,6 +325,24 @@ func TestAccReservation_explicitEmptyStrings(t *testing.T) {
 	})
 }
 
+func TestAccReservation_explicitEmptyClientClasses(t *testing.T) {
+	mac := "02:b5:00:00:00:04"
+	ip := "10.67.0.103"
+	resourceName := "kea_dhcp4_reservation.test"
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccReservationConfig_emptyClientClasses(1, mac, ip),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "client_classes.#", "0"),
+				),
+			},
+		},
+	})
+}
+
 func TestAccReservation_withOptionData(t *testing.T) {
 	mac := "02:6b:d9:31:84:cf"
 	ip := "10.67.0.27"
@@ -656,6 +674,15 @@ func TestAccReservation_optionDataNormalization(t *testing.T) {
     data = "10.0.0.1, 10.0.0.2"
   }`,
 			},
+		},
+		"empty_client_classes": {
+			mac: "02:11:22:33:88:15",
+			ip:  "10.67.0.104",
+			blocks: []string{`option_data {
+    name           = "domain-name-servers"
+    data           = "10.0.0.1"
+    client_classes = []
+  }`},
 		},
 		"mix_and_update": {
 			mac: "02:11:22:33:88:08",
@@ -1277,6 +1304,19 @@ resource "kea_dhcp4_reservation" "test" {
   hostname        = ""
   server_hostname = ""
   boot_file_name  = ""
+}
+`, acctest.ProviderConfig(), subnetID, mac, ip)
+}
+
+func testAccReservationConfig_emptyClientClasses(subnetID uint32, mac, ip string) string {
+	return fmt.Sprintf(`
+%s
+
+resource "kea_dhcp4_reservation" "test" {
+  subnet_id      = %d
+  hw_address     = %q
+  ip_address     = %q
+  client_classes = []
 }
 `, acctest.ProviderConfig(), subnetID, mac, ip)
 }

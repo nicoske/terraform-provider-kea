@@ -175,7 +175,9 @@ func (m *ReservationModel) getIdentifier() (identifierType, identifier string) {
 	case !m.FlexID.IsNull() && !m.FlexID.IsUnknown():
 		return "flex-id", m.FlexID.ValueString()
 	case !m.HWAddress.IsNull() && !m.HWAddress.IsUnknown():
-		return "hw-address", m.HWAddress.ValueString()
+		// Kea does not understand all notations accepted by net.ParseMAC.
+		mac, _ := m.HWAddress.ValueMACAddress()
+		return "hw-address", mac.String()
 	default:
 		return "", ""
 	}

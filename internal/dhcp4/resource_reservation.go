@@ -154,7 +154,7 @@ func (r *ReservationResource) Schema(ctx context.Context, req resource.SchemaReq
 
 func (r *ReservationResource) ConfigValidators(ctx context.Context) []resource.ConfigValidator {
 	return []resource.ConfigValidator{
-		resourcevalidator.AtLeastOneOf(
+		resourcevalidator.ExactlyOneOf(
 			path.MatchRoot("circuit_id"),
 			path.MatchRoot("client_id"),
 			path.MatchRoot("duid"),

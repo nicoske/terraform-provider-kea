@@ -256,14 +256,14 @@ func ParseReservationID(id string) (map[string]any, diag.Diagnostic) {
 	if len(parts) != 3 {
 		return nil, diag.NewErrorDiagnostic("Error Parsing Reservation ID", "Reservation ID must be in the following format: <subnet id>/<identifier type>/<identifier>")
 	}
-	subnetID, err := strconv.ParseInt(parts[0], 10, 32)
+	subnetID, err := strconv.ParseUint(parts[0], 10, 32)
 	if err != nil {
 		return nil, diag.NewErrorDiagnostic("Error Parsing Reservation ID", fmt.Sprintf("Subnet ID must be a 32 bit unsigned integer, got: %s", parts[0]))
 	}
 
 	result := make(map[string]any)
 
-	result["subnet_id"] = subnetID
+	result["subnet_id"] = int64(subnetID)
 
 	switch parts[1] {
 	case "circuit-id", "client-id", "duid", "flex-id":

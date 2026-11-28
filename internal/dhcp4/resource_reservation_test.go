@@ -684,6 +684,14 @@ func TestAccReservation_optionDataNormalization(t *testing.T) {
     client_classes = []
   }`},
 		},
+		"no_data": {
+			mac: "02:11:22:33:88:16",
+			ip:  "10.67.0.105",
+			blocks: []string{`option_data {
+    code       = 224
+    csv_format = false
+  }`},
+		},
 		"mix_and_update": {
 			mac: "02:11:22:33:88:08",
 			ip:  "10.67.0.227",

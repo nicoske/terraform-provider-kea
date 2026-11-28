@@ -199,6 +199,21 @@ func TestAccReservation_withFlexID(t *testing.T) {
 	})
 }
 
+func TestAccReservation_multipleIdentifiersInvalidAtPlan(t *testing.T) {
+	mac := "02:b5:00:00:00:07"
+	clientID := "01:b5:00:07"
+	ip := "10.67.0.106"
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config:      testAccReservationConfig_multipleIdentifiers(1, mac, clientID, ip),
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile("Invalid Attribute Combination"),
+		}},
+	})
+}
+
 func TestAccReservation_withHostname(t *testing.T) {
 	mac := "02:f8:c2:5d:19:a6"
 	ip := "10.67.0.142"
@@ -1116,6 +1131,19 @@ resource "kea_dhcp4_reservation" "test" {
   ip_address = %q
 }
 `, acctest.ProviderConfig(), subnetID, flexID, ip)
+}
+
+func testAccReservationConfig_multipleIdentifiers(subnetID uint32, mac, clientID, ip string) string {
+	return fmt.Sprintf(`
+%s
+
+resource "kea_dhcp4_reservation" "test" {
+  subnet_id  = %d
+  hw_address = %q
+  client_id  = %q
+  ip_address = %q
+}
+`, acctest.ProviderConfig(), subnetID, mac, clientID, ip)
 }
 
 func testAccReservationConfig_withHostname(subnetID uint32, mac, ip, hostname string) string {

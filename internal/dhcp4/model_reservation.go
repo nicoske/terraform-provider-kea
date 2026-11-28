@@ -91,7 +91,7 @@ func (m *ReservationModel) FromAPI(ctx context.Context, r *keadhcp4.Reservation)
 		setVal, d := types.SetValueFrom(ctx, types.StringType, r.ClientClasses)
 		diags.Append(d...)
 		m.ClientClasses = setVal
-	} else {
+	} else if !isEmptySet(m.ClientClasses) {
 		m.ClientClasses = types.SetNull(types.StringType)
 	}
 

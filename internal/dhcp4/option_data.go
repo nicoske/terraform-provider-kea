@@ -188,6 +188,9 @@ func optionDataFromAPI(ctx context.Context, prior types.Set, options []keadhcp4.
 		diags.Append(model.FromAPI(ctx, &od)...)
 		if j := modelIndex[i]; j >= 0 {
 			model.Data = priorModels[j].Data
+			if len(od.ClientClasses) == 0 && isEmptySet(priorModels[j].ClientClasses) {
+				model.ClientClasses = priorModels[j].ClientClasses
+			}
 		}
 		models = append(models, model)
 	}

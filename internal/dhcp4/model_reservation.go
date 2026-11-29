@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
-	"net/netip"
 	"strconv"
 	"strings"
 
@@ -199,23 +198,6 @@ func byteStringToMACAddressString(k kea.ByteString) *string {
 	return &s
 }
 
-func addrPointerToString(ip *netip.Addr) *string {
-	if ip == nil {
-		return nil
-	}
-	s := ip.String()
-	return &s
-}
-
-func boolPointer(b types.Bool) *bool {
-	if b.IsNull() || b.IsUnknown() {
-		return nil
-	}
-
-	r := b.ValueBool()
-	return &r
-}
-
 func byteString(v keatypes.ByteString) kea.ByteString {
 	if v.IsNull() || v.IsUnknown() {
 		return nil
@@ -223,24 +205,6 @@ func byteString(v keatypes.ByteString) kea.ByteString {
 
 	r, _ := v.ValueByteString()
 	return r
-}
-
-func ipv4Pointer(ip iptypes.IPv4Address) *netip.Addr {
-	if ip.IsNull() || ip.IsUnknown() {
-		return nil
-	}
-
-	r, _ := ip.ValueIPv4Address()
-	return &r
-}
-
-func stringPointer(s types.String) *string {
-	if s.IsNull() || s.IsUnknown() {
-		return nil
-	}
-
-	r := s.ValueString()
-	return &r
 }
 
 func macAddrToByteString(addr hwtypes.MACAddress) kea.ByteString {

@@ -11,6 +11,8 @@ import (
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -123,10 +125,24 @@ func (p *KeaProvider) Configure(ctx context.Context, req provider.ConfigureReque
 		return
 	}
 
+	if data.DHCP4.IsUnknown() {
+		resp.Diagnostics.Append(unknownConfigError(path.Root("dhcp4")))
+		return
+	}
+
 	var dhcp4Config *KeaProviderClientModel
-	if !data.DHCP4.IsNull() && !data.DHCP4.IsUnknown() {
+	if !data.DHCP4.IsNull() {
 		dhcp4Config = &KeaProviderClientModel{}
 		resp.Diagnostics.Append(data.DHCP4.As(ctx, dhcp4Config, basetypes.ObjectAsOptions{})...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
+		for name, value := range data.DHCP4.Attributes() {
+			if value.IsUnknown() {
+				resp.Diagnostics.Append(unknownConfigError(path.Root("dhcp4").AtName(name)))
+			}
+		}
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -161,6 +177,15 @@ func (p *KeaProvider) DataSources(_ context.Context) []func() datasource.DataSou
 		func() datasource.DataSource { return &dhcp4.ReservationDataSource{} },
 		func() datasource.DataSource { return &dhcp4.SubnetDataSource{} },
 	}
+}
+
+func unknownConfigError(p path.Path) diag.Diagnostic {
+	return diag.NewAttributeErrorDiagnostic(
+		p,
+		"Unknown Provider Configuration",
+		fmt.Sprintf("The provider cannot be configured because %s is unknown until apply. "+
+			"Set it to a value known during plan, or apply its dependencies first with -target.", p),
+	)
 }
 
 func configureDHCP4Client(data *KeaProviderClientModel) (*keadhcp4.Client, error) {
@@ -208,14 +233,14 @@ func NewDHCP4ClientFromEnv() (*keadhcp4.Client, error) {
 }
 
 func envString(value types.String, name string) string {
-	if !value.IsNull() && !value.IsUnknown() {
+	if !value.IsNull() {
 		return value.ValueString()
 	}
 	return os.Getenv(name)
 }
 
 func envBool(value types.Bool, name string) (bool, error) {
-	if !value.IsNull() && !value.IsUnknown() {
+	if !value.IsNull() {
 		return value.ValueBool(), nil
 	}
 

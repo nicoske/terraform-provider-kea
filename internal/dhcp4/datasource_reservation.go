@@ -45,7 +45,7 @@ func (d *ReservationDataSource) Schema(ctx context.Context, req datasource.Schem
 				Description: "Subnet ID for this reservation, or `0` for a global reservation.",
 				Required:    true,
 				Validators: []validator.Int64{
-					int64validator.Between(0, math.MaxUint32),
+					int64validator.Between(0, math.MaxUint32-1),
 				},
 			},
 

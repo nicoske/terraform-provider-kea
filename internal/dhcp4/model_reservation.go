@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net"
 	"strconv"
 	"strings"
@@ -223,8 +224,8 @@ func ParseReservationID(id string) (map[string]any, diag.Diagnostic) {
 		return nil, diag.NewErrorDiagnostic("Error Parsing Reservation ID", "Reservation ID must be in the following format: <subnet id>/<identifier type>/<identifier>")
 	}
 	subnetID, err := strconv.ParseUint(parts[0], 10, 32)
-	if err != nil {
-		return nil, diag.NewErrorDiagnostic("Error Parsing Reservation ID", fmt.Sprintf("Subnet ID must be a 32 bit unsigned integer, got: %s", parts[0]))
+	if err != nil || subnetID == math.MaxUint32 {
+		return nil, diag.NewErrorDiagnostic("Error Parsing Reservation ID", fmt.Sprintf("Subnet ID must be between 0 and %d, got: %s", uint32(math.MaxUint32-1), parts[0]))
 	}
 
 	result := make(map[string]any)

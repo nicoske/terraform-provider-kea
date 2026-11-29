@@ -63,7 +63,8 @@ func TestParseReservationID(t *testing.T) {
 	}{
 		{"global", "0/hw-address/02:b5:00:00:00:01", 0, false},
 		{"above int32", "2147483648/hw-address/02:b5:00:00:00:01", 2147483648, false},
-		{"max uint32", "4294967295/hw-address/02:b5:00:00:00:01", 4294967295, false},
+		{"max subnet id", "4294967294/hw-address/02:b5:00:00:00:01", 4294967294, false},
+		{"unused subnet id", "4294967295/hw-address/02:b5:00:00:00:01", 0, true},
 		{"above uint32", "4294967296/hw-address/02:b5:00:00:00:01", 0, true},
 		{"negative", "-1/hw-address/02:b5:00:00:00:01", 0, true},
 	}

@@ -2,6 +2,9 @@ package keadhcp4
 
 import (
 	"context"
+	"fmt"
+	"net/netip"
+	"strings"
 
 	"github.com/wfdewith/terraform-provider-kea/kea"
 )
@@ -49,4 +52,50 @@ func (c *Client) hasHostsDatabase(ctx context.Context) (bool, error) {
 	}
 
 	return len(result.Dhcp4.HostsDatabase) > 0 || len(result.Dhcp4.HostsDatabases) > 0, nil
+}
+
+type configSubnet struct {
+	ID           uint32 `json:"id"`
+	Reservations []struct {
+		IPAddress *netip.Addr `json:"ip-address"`
+	} `json:"reservations"`
+}
+
+// Kea does not load a configuration with a reservation outside its subnet.
+func (c *Client) checkReservations(ctx context.Context, id uint32, prefix netip.Prefix) error {
+	result, err := kea.ExecWithResponse[struct {
+		Dhcp4 struct {
+			Subnet4        []configSubnet `json:"subnet4"`
+			SharedNetworks []struct {
+				Subnet4 []configSubnet `json:"subnet4"`
+			} `json:"shared-networks"`
+		} `json:"Dhcp4"`
+	}](ctx, c.transport, "config-get", struct{}{})
+	if err != nil {
+		return fmt.Errorf("reading reservations: %w", err)
+	}
+	if result == nil {
+		return nil
+	}
+
+	subnets := result.Dhcp4.Subnet4
+	for _, network := range result.Dhcp4.SharedNetworks {
+		subnets = append(subnets, network.Subnet4...)
+	}
+
+	var outside []string
+	for _, subnet := range subnets {
+		if subnet.ID != id {
+			continue
+		}
+		for _, reservation := range subnet.Reservations {
+			if ip := reservation.IPAddress; ip != nil && !ip.IsUnspecified() && !prefix.Contains(*ip) {
+				outside = append(outside, ip.String())
+			}
+		}
+	}
+	if len(outside) > 0 {
+		return fmt.Errorf("reservations outside %s, delete them first: %s", prefix, strings.Join(outside, ", "))
+	}
+	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/netip"
 
 	"github.com/wfdewith/terraform-provider-kea/kea"
 	"github.com/wfdewith/terraform-provider-kea/kea/keaquery"
@@ -57,6 +58,18 @@ func (c *Client) UpdateSubnet(ctx context.Context, subnet Subnet) error {
 	}
 	if current == nil || len(current.Subnet4) == 0 {
 		return fmt.Errorf("subnet %d not found", subnet.ID)
+	}
+
+	var old struct {
+		Subnet netip.Prefix `json:"subnet"`
+	}
+	if err := json.Unmarshal(current.Subnet4[0], &old); err != nil {
+		return fmt.Errorf("reading current subnet: %w", err)
+	}
+	if old.Subnet != subnet.Subnet {
+		if err := c.checkReservations(ctx, subnet.ID, subnet.Subnet); err != nil {
+			return err
+		}
 	}
 
 	merged, err := mergeSubnet(current.Subnet4[0], subnet)

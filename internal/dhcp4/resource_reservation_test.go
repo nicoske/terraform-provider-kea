@@ -249,6 +249,17 @@ func TestAccReservation_nonColonMAC(t *testing.T) {
 	}
 }
 
+func TestAccReservation_reservedSubnetIDInvalidAtPlan(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config:      testAccReservationConfig_basic(4294967295, "02:b5:00:00:00:08", "10.67.0.107"),
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile("Invalid Attribute Value"),
+		}},
+	})
+}
+
 func TestAccReservation_multipleIdentifiersInvalidAtPlan(t *testing.T) {
 	mac := "02:b5:00:00:00:07"
 	clientID := "01:b5:00:07"

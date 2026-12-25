@@ -126,6 +126,16 @@ that Kea saves it to the file it was started with and keeps it across
 restarts. Set `config_write_filename` to write to another file in the same
 directory.
 
+The provider also runs `config-write` before each change and refuses the
+change when it fails. When only the write after a change fails, the next apply
+writes the configuration again:
+
+| Change | Result of the apply | Next plan |
+| --- | --- | --- |
+| Create | Warning | Update in place |
+| Update | Error | Update in place |
+| Delete | Error | Delete |
+
 ### Several servers
 
 Kea high availability peers do not replicate configuration changes, so each

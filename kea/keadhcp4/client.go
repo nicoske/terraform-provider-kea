@@ -69,9 +69,11 @@ func (e *ConfigWriteError) Unwrap() error {
 	return e.Err
 }
 
-// exec sends a command that changes the configuration, then config-write so
-// that Kea keeps the change across restarts.
+// exec runs command between two config-write.
 func (c *Client) exec(ctx context.Context, done, command string, arguments any) error {
+	if err := c.ConfigWrite(ctx, c.configWriteFilename); err != nil {
+		return fmt.Errorf("config-write failed, so nothing was changed: %w", err)
+	}
 	if err := kea.Exec(ctx, c.transport, command, arguments); err != nil {
 		return err
 	}

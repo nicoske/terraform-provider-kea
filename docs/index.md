@@ -51,7 +51,7 @@ provider "kea" {
 
 ### Optional
 
-- `dhcp4` (Attributes) Connection settings for the Kea DHCPv4 server. Every change to the running configuration is followed by `config-write`, so that Kea keeps it across restarts. (see [below for nested schema](#nestedatt--dhcp4))
+- `dhcp4` (Attributes) Connection settings for the Kea DHCPv4 server. Every change to the running configuration is followed by `config-write`, so that Kea keeps it across restarts. Changes are refused while `config-write` fails. (see [below for nested schema](#nestedatt--dhcp4))
 
 <a id="nestedatt--dhcp4"></a>
 ### Nested Schema for `dhcp4`

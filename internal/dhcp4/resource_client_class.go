@@ -26,6 +26,7 @@ import (
 var _ resource.ResourceWithConfigure = (*ClientClassResource)(nil)
 var _ resource.ResourceWithConfigValidators = (*ClientClassResource)(nil)
 var _ resource.ResourceWithImportState = (*ClientClassResource)(nil)
+var _ resource.ResourceWithModifyPlan = (*ClientClassResource)(nil)
 
 type ClientClassResource struct {
 	client *keadhcp4.Client
@@ -216,6 +217,10 @@ func (r *ClientClassResource) Configure(ctx context.Context, req resource.Config
 	r.client = keaClients.DHCP4
 }
 
+func (r *ClientClassResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	planUnsaved(ctx, req, resp, path.Root("id"))
+}
+
 func (r *ClientClassResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data ClientClassModel
 
@@ -235,7 +240,7 @@ func (r *ClientClassResource) Create(ctx context.Context, req resource.CreateReq
 		resp.Diagnostics.AddError("Error Adding Client Class", writeErr.Error())
 		return
 	}
-	defer addConfigWriteError(&resp.Diagnostics, writeErr)
+	defer func() { addCreateWriteError(ctx, &resp.Diagnostics, resp.Private, writeErr) }()
 
 	created, err := r.client.GetClientClass(ctx, class.Name)
 	if err != nil {
@@ -267,9 +272,10 @@ func (r *ClientClassResource) Read(ctx context.Context, req resource.ReadRequest
 	}
 
 	if class == nil {
-		resp.State.RemoveResource(ctx)
+		readMissing(ctx, req, resp)
 		return
 	}
+	readFound(ctx, req, resp)
 
 	resp.Diagnostics.Append(data.FromAPI(ctx, class)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -294,7 +300,7 @@ func (r *ClientClassResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddError("Error Updating Client Class", writeErr.Error())
 		return
 	}
-	defer addConfigWriteError(&resp.Diagnostics, writeErr)
+	defer func() { addUpdateWriteError(ctx, &resp.Diagnostics, resp.Private, writeErr) }()
 
 	updated, err := r.client.GetClientClass(ctx, class.Name)
 	if err != nil {
@@ -320,7 +326,7 @@ func (r *ClientClassResource) Delete(ctx context.Context, req resource.DeleteReq
 	}
 
 	if err := r.client.DeleteClientClass(ctx, data.Name.ValueString()); err != nil {
-		addDeleteError(&resp.Diagnostics, "Error Deleting Client Class", err)
+		addDeleteError(ctx, &resp.Diagnostics, resp.Private, "Error Deleting Client Class", err)
 	}
 }
 

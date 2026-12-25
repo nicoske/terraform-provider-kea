@@ -162,9 +162,9 @@ func (m *SubnetModel) FromAPI(ctx context.Context, s *keadhcp4.Subnet) diag.Diag
 	m.DDNSTTL = int64PointerValue(s.DDNSTTL)
 
 	var d diag.Diagnostics
-	m.ClientClasses, d = stringSetFromAPI(ctx, s.ClientClasses)
+	m.ClientClasses, d = stringSetFromAPI(ctx, m.ClientClasses, s.ClientClasses)
 	diags.Append(d...)
-	m.EvaluateAdditionalClasses, d = stringSetFromAPI(ctx, s.EvaluateAdditionalClasses)
+	m.EvaluateAdditionalClasses, d = stringSetFromAPI(ctx, m.EvaluateAdditionalClasses, s.EvaluateAdditionalClasses)
 	diags.Append(d...)
 
 	if s.Relay != nil {
@@ -278,13 +278,15 @@ func poolsFromAPI(ctx context.Context, prior types.List, pools []keadhcp4.Pool) 
 		}
 		if j := priorIndex[i]; j >= 0 {
 			model.Pool = priorModels[j].Pool
+			model.ClientClasses = priorModels[j].ClientClasses
+			model.EvaluateAdditionalClasses = priorModels[j].EvaluateAdditionalClasses
 			model.OptionData = priorModels[j].OptionData
 		}
 
 		var d diag.Diagnostics
-		model.ClientClasses, d = stringSetFromAPI(ctx, pool.ClientClasses)
+		model.ClientClasses, d = stringSetFromAPI(ctx, model.ClientClasses, pool.ClientClasses)
 		diags.Append(d...)
-		model.EvaluateAdditionalClasses, d = stringSetFromAPI(ctx, pool.EvaluateAdditionalClasses)
+		model.EvaluateAdditionalClasses, d = stringSetFromAPI(ctx, model.EvaluateAdditionalClasses, pool.EvaluateAdditionalClasses)
 		diags.Append(d...)
 		model.OptionData, d = optionDataFromAPI(ctx, model.OptionData, pool.OptionData)
 		diags.Append(d...)
@@ -304,8 +306,12 @@ func stringSetToAPI(ctx context.Context, set types.Set, target *[]string) diag.D
 	return set.ElementsAs(ctx, target, false)
 }
 
-func stringSetFromAPI(ctx context.Context, values []string) (types.Set, diag.Diagnostics) {
+// stringSetFromAPI keeps an empty prior set.
+func stringSetFromAPI(ctx context.Context, prior types.Set, values []string) (types.Set, diag.Diagnostics) {
 	if len(values) == 0 {
+		if isEmptySet(prior) {
+			return prior, nil
+		}
 		return types.SetNull(types.StringType), nil
 	}
 	return types.SetValueFrom(ctx, types.StringType, values)

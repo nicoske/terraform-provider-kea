@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -381,6 +382,73 @@ func TestAccSubnet_update(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestAccSubnet_removeTimer(t *testing.T) {
+	resourceName := "kea_dhcp4_subnet.test"
+	allTimers := map[string]string{
+		"valid_lifetime":     "3600",
+		"min_valid_lifetime": "1800",
+		"max_valid_lifetime": "5400",
+		"renew_timer":        "900",
+		"rebind_timer":       "1500",
+	}
+
+	testCases := map[string]struct {
+		before map[string]string
+		want   string
+	}{
+		"valid_lifetime":     {map[string]string{"valid_lifetime": "3600"}, "7200"},
+		"min_valid_lifetime": {allTimers, "3600"},
+		"max_valid_lifetime": {allTimers, "3600"},
+		"renew_timer":        {allTimers, ""},
+		"rebind_timer":       {allTimers, ""},
+	}
+
+	config := func(timers map[string]string, except string) string {
+		var blocks strings.Builder
+		for name, value := range timers {
+			if name != except {
+				fmt.Fprintf(&blocks, "  %s = %s\n", name, value)
+			}
+		}
+		return testAccSubnetConfig_withBlocks(121, "10.67.24.0/24", blocks.String())
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			check := resource.TestCheckResourceAttr(resourceName, name, tc.want)
+			if tc.want == "" {
+				check = resource.TestCheckNoResourceAttr(resourceName, name)
+			}
+
+			resource.Test(t, resource.TestCase{
+				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config: config(tc.before, ""),
+						Check:  resource.TestCheckResourceAttr(resourceName, name, tc.before[name]),
+					},
+					{
+						Config: config(tc.before, name),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+								plancheck.ExpectUnknownValue(resourceName, tfjsonpath.New(name)),
+							},
+						},
+						Check: check,
+					},
+					{
+						Config: config(tc.before, name),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+					},
+				},
+			})
+		})
+	}
 }
 
 // expectKnownTimers expects every subnet timer to be known in the plan.

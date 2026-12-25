@@ -36,6 +36,14 @@ testacc:
 	TF_LOG=$(TF_LOG) TF_ACC=1 \
 	$(GO) test -p 1 -parallel 4 -v -race -count=1 $(TESTARGS) -timeout 60m ./internal/...
 
+testacc-memfile:
+	KEA_DHCP4_ADDRESS=$(KEA_DHCP4_MEMFILE_ADDRESS) \
+	KEA_DHCP4_CONFIG_FILE=$(KEA_DHCP4_MEMFILE_CONFIG_FILE) \
+	KEA_DHCP4_MEMFILE_ADDRESS=$(KEA_DHCP4_MEMFILE_ADDRESS) \
+	KEA_DHCP4_MEMFILE_CONFIG_FILE=$(KEA_DHCP4_MEMFILE_CONFIG_FILE) \
+	TF_LOG=$(TF_LOG) TF_ACC=1 \
+	$(GO) test -parallel 4 -v -race -count=1 -run '^TestAcc(Subnet|ClientClass)' -timeout 60m ./internal/dhcp4/
+
 testacc-matrix:
 	@for v in $(KEA_TEST_VERSIONS); do ./testing/testacc.sh $$v || exit 1; done
 
@@ -111,4 +119,4 @@ update-gomod:
 	$(GO) get toolchain@none
 	@echo "Dependencies updated"
 
-.PHONY: build test testacc testacc-matrix vet fmt fmt-go fmt-tf fmtcheck fmtcheck-go fmtcheck-tf generate lint static-analysis update-gomod
+.PHONY: build test testacc testacc-memfile testacc-matrix vet fmt fmt-go fmt-tf fmtcheck fmtcheck-go fmtcheck-tf generate lint static-analysis update-gomod

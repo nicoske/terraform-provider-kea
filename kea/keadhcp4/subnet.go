@@ -2,6 +2,8 @@ package keadhcp4
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 
 	"github.com/wfdewith/terraform-provider-kea/kea"
 	"github.com/wfdewith/terraform-provider-kea/kea/keaquery"
@@ -45,10 +47,26 @@ func (c *Client) AddSubnet(ctx context.Context, subnet Subnet) error {
 	}{[]Subnet{subnet}})
 }
 
+// UpdateSubnet keeps the settings Subnet does not model.
 func (c *Client) UpdateSubnet(ctx context.Context, subnet Subnet) error {
+	current, err := kea.ExecWithResponse[struct {
+		Subnet4 []json.RawMessage `json:"subnet4"`
+	}](ctx, c.transport, "subnet4-get", keaquery.SubnetByID(subnet.ID))
+	if err != nil {
+		return fmt.Errorf("reading current subnet: %w", err)
+	}
+	if current == nil || len(current.Subnet4) == 0 {
+		return fmt.Errorf("subnet %d not found", subnet.ID)
+	}
+
+	merged, err := mergeSubnet(current.Subnet4[0], subnet)
+	if err != nil {
+		return fmt.Errorf("merging current subnet: %w", err)
+	}
+
 	return c.exec(ctx, "subnet updated", "subnet4-update", struct {
-		Subnet4 []Subnet `json:"subnet4"`
-	}{[]Subnet{subnet}})
+		Subnet4 []json.RawMessage `json:"subnet4"`
+	}{[]json.RawMessage{merged}})
 }
 
 func (c *Client) DeleteSubnet(ctx context.Context, id uint32) error {

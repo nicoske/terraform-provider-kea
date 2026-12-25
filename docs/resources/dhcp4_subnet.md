@@ -6,6 +6,7 @@ description: |-
   Manages a DHCPv4 subnet in the Kea DHCP server, including its pools and DHCP options.
   Every change is saved to the configuration file of the server with config-write.
   Timers left unset (valid_lifetime, min_valid_lifetime, max_valid_lifetime, renew_timer and rebind_timer) take the value Kea derives from the global configuration.
+  Settings without an attribute here (e.g., allocator) keep their value on update.
   Important: Requires the subnet_cmds hook library.
 ---
 
@@ -16,6 +17,8 @@ Manages a DHCPv4 subnet in the Kea DHCP server, including its pools and DHCP opt
 Every change is saved to the configuration file of the server with `config-write`.
 
 Timers left unset (`valid_lifetime`, `min_valid_lifetime`, `max_valid_lifetime`, `renew_timer` and `rebind_timer`) take the value Kea derives from the global configuration.
+
+Settings without an attribute here (e.g., `allocator`) keep their value on update.
 
 **Important:** Requires the `subnet_cmds` hook library.
 

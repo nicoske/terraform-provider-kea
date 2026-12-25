@@ -134,7 +134,7 @@ resource "kea_dhcp4_subnet" "lab" {
 - `reservations_out_of_pool` (Boolean) Assume reserved addresses are outside the pools, which speeds up allocation. Only used when `reservations_in_subnet` is `true`.
 - `server_hostname` (String) Server hostname for network booting (`sname` field in DHCP packet).
 - `user_context` (String) Arbitrary JSON data stored with this subnet.
-- `valid_lifetime` (Number) Lease lifetime in seconds. Defaults to the value derived from the global configuration.
+- `valid_lifetime` (Number) Lease lifetime in seconds. Defaults to the value derived from the global configuration. On an imported subnet, removing a timer is only detected after a first update.
 
 ### Read-Only
 

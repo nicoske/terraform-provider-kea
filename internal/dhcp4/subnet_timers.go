@@ -69,10 +69,7 @@ func setConfiguredTimers(ctx context.Context, private privateState, configured [
 	return private.SetKey(ctx, configuredTimersKey, value)
 }
 
-// derivedTimerModifier keeps the state value of a timer left unset while Kea
-// derives it from the same values: no timer set in the last apply is unset,
-// and every timer set equals its state value. Otherwise the timer is unknown
-// until Kea derives it again.
+// derivedTimerModifier plans the timers left unset.
 type derivedTimerModifier struct{}
 
 func (m derivedTimerModifier) Description(_ context.Context) string {
@@ -84,7 +81,7 @@ func (m derivedTimerModifier) MarkdownDescription(ctx context.Context) string {
 }
 
 func (m derivedTimerModifier) PlanModifyInt64(ctx context.Context, req planmodifier.Int64Request, resp *planmodifier.Int64Response) {
-	if req.State.Raw.IsNull() || !req.ConfigValue.IsNull() || !resp.PlanValue.IsUnknown() {
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() || !req.ConfigValue.IsNull() {
 		return
 	}
 
@@ -106,6 +103,7 @@ func (m derivedTimerModifier) PlanModifyInt64(ctx context.Context, req planmodif
 			return
 		}
 		if config.IsNull() && slices.Contains(configured, name) {
+			resp.PlanValue = types.Int64Unknown()
 			return
 		}
 		if !config.IsNull() && !config.Equal(state) {

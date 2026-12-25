@@ -209,6 +209,53 @@ func TestAccSubnet_explicitEmptyValues(t *testing.T) {
 	})
 }
 
+func TestAccSubnet_explicitEmptyClasses(t *testing.T) {
+	resourceName := "kea_dhcp4_subnet.test"
+	config := testAccSubnetConfig_withBlocks(120, "10.67.23.0/24", `
+  client_classes              = []
+  evaluate_additional_classes = []
+
+  option_data {
+    name           = "domain-name"
+    data           = "acc.example"
+    client_classes = []
+  }
+
+  pools {
+    pool                        = "10.67.23.10 - 10.67.23.20"
+    client_classes              = []
+    evaluate_additional_classes = []
+
+    option_data {
+      name           = "domain-name"
+      data           = "pool.example"
+      client_classes = []
+    }
+  }
+`)
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "client_classes.#", "0"),
+					resource.TestCheckResourceAttr(resourceName, "evaluate_additional_classes.#", "0"),
+					resource.TestCheckResourceAttr(resourceName, "pools.0.client_classes.#", "0"),
+					resource.TestCheckResourceAttr(resourceName, "pools.0.evaluate_additional_classes.#", "0"),
+				),
+			},
+			{
+				Config: config,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+		},
+	})
+}
+
 func TestAccSubnet_emptyStringsRejected(t *testing.T) {
 	for _, attribute := range []string{"interface", "server_hostname", "boot_file_name"} {
 		t.Run(attribute, func(t *testing.T) {

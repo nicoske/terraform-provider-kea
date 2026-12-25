@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net"
-	"net/netip"
 	"strconv"
 	"strings"
 
@@ -91,7 +91,7 @@ func (m *ReservationModel) FromAPI(ctx context.Context, r *keadhcp4.Reservation)
 		setVal, d := types.SetValueFrom(ctx, types.StringType, r.ClientClasses)
 		diags.Append(d...)
 		m.ClientClasses = setVal
-	} else {
+	} else if !isEmptySet(m.ClientClasses) {
 		m.ClientClasses = types.SetNull(types.StringType)
 	}
 
@@ -175,7 +175,9 @@ func (m *ReservationModel) getIdentifier() (identifierType, identifier string) {
 	case !m.FlexID.IsNull() && !m.FlexID.IsUnknown():
 		return "flex-id", m.FlexID.ValueString()
 	case !m.HWAddress.IsNull() && !m.HWAddress.IsUnknown():
-		return "hw-address", m.HWAddress.ValueString()
+		// Kea does not understand all notations accepted by net.ParseMAC.
+		mac, _ := m.HWAddress.ValueMACAddress()
+		return "hw-address", mac.String()
 	default:
 		return "", ""
 	}
@@ -197,23 +199,6 @@ func byteStringToMACAddressString(k kea.ByteString) *string {
 	return &s
 }
 
-func addrPointerToString(ip *netip.Addr) *string {
-	if ip == nil {
-		return nil
-	}
-	s := ip.String()
-	return &s
-}
-
-func boolPointer(b types.Bool) *bool {
-	if b.IsNull() || b.IsUnknown() {
-		return nil
-	}
-
-	r := b.ValueBool()
-	return &r
-}
-
 func byteString(v keatypes.ByteString) kea.ByteString {
 	if v.IsNull() || v.IsUnknown() {
 		return nil
@@ -221,24 +206,6 @@ func byteString(v keatypes.ByteString) kea.ByteString {
 
 	r, _ := v.ValueByteString()
 	return r
-}
-
-func ipv4Pointer(ip iptypes.IPv4Address) *netip.Addr {
-	if ip.IsNull() || ip.IsUnknown() {
-		return nil
-	}
-
-	r, _ := ip.ValueIPv4Address()
-	return &r
-}
-
-func stringPointer(s types.String) *string {
-	if s.IsNull() || s.IsUnknown() {
-		return nil
-	}
-
-	r := s.ValueString()
-	return &r
 }
 
 func macAddrToByteString(addr hwtypes.MACAddress) kea.ByteString {
@@ -256,14 +223,14 @@ func ParseReservationID(id string) (map[string]any, diag.Diagnostic) {
 	if len(parts) != 3 {
 		return nil, diag.NewErrorDiagnostic("Error Parsing Reservation ID", "Reservation ID must be in the following format: <subnet id>/<identifier type>/<identifier>")
 	}
-	subnetID, err := strconv.ParseInt(parts[0], 10, 32)
-	if err != nil {
-		return nil, diag.NewErrorDiagnostic("Error Parsing Reservation ID", fmt.Sprintf("Subnet ID must be a 32 bit unsigned integer, got: %s", parts[0]))
+	subnetID, err := strconv.ParseUint(parts[0], 10, 32)
+	if err != nil || subnetID == math.MaxUint32 {
+		return nil, diag.NewErrorDiagnostic("Error Parsing Reservation ID", fmt.Sprintf("Subnet ID must be between 0 and %d, got: %s", uint32(math.MaxUint32-1), parts[0]))
 	}
 
 	result := make(map[string]any)
 
-	result["subnet_id"] = subnetID
+	result["subnet_id"] = int64(subnetID)
 
 	switch parts[1] {
 	case "circuit-id", "client-id", "duid", "flex-id":

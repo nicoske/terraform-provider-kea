@@ -38,10 +38,23 @@ func CSVFormatOf(v *bool) CSVFormat {
 	}
 }
 
+// ValueDescribes reports whether want, the option data from the configuration,
+// is a way of writing have, the option data that Kea returned.
+//
+// If the configuration omits data (want is nil), Kea stores an empty option
+// and returns its data as an empty string.
 func ValueDescribes(want, have OptionValue) bool {
 	switch w := want.(type) {
 	case nil:
-		return have == nil
+		switch h := have.(type) {
+		case nil:
+			return true
+		case CSVString:
+			return h == ""
+		case ByteString:
+			return len(h) == 0
+		}
+		return false
 	case CSVString:
 		h, ok := have.(CSVString)
 		return ok && w == h

@@ -120,7 +120,8 @@ func (r *SubnetResource) Schema(ctx context.Context, req resource.SchemaRequest,
 			},
 
 			"valid_lifetime": schema.Int64Attribute{
-				Description:   "Lease lifetime in seconds. Defaults to the value derived from the global configuration.",
+				Description: "Lease lifetime in seconds. Defaults to the value derived from the global configuration. " +
+					"On an imported subnet, removing a timer is only detected after a first update.",
 				Optional:      true,
 				Computed:      true,
 				Validators:    []validator.Int64{int64validator.Between(0, math.MaxUint32)},

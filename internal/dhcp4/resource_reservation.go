@@ -196,6 +196,7 @@ func (r *ReservationResource) ModifyPlan(ctx context.Context, req resource.Modif
 	}
 
 	capabilities.Check(ctx, r.client, &data, &resp.Diagnostics)
+	planUnsaved(ctx, req, resp, path.Root("id"))
 }
 
 func (r *ReservationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -228,7 +229,7 @@ func (r *ReservationResource) Create(ctx context.Context, req resource.CreateReq
 		resp.Diagnostics.AddError("Error Adding Reservation", writeErr.Error())
 		return
 	}
-	defer addConfigWriteError(&resp.Diagnostics, writeErr)
+	defer func() { addCreateWriteError(ctx, &resp.Diagnostics, resp.Private, writeErr) }()
 
 	created, err := r.client.GetReservation(ctx, target, data.BuildQuery())
 	if err != nil {
@@ -266,9 +267,10 @@ func (r *ReservationResource) Read(ctx context.Context, req resource.ReadRequest
 	}
 
 	if reservation == nil {
-		resp.State.RemoveResource(ctx)
+		readMissing(ctx, req, resp)
 		return
 	}
+	readFound(ctx, req, resp)
 
 	resp.Diagnostics.Append(data.FromAPI(ctx, reservation)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -304,7 +306,7 @@ func (r *ReservationResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddError("Error Updating Reservation", writeErr.Error())
 		return
 	}
-	defer addConfigWriteError(&resp.Diagnostics, writeErr)
+	defer func() { addUpdateWriteError(ctx, &resp.Diagnostics, resp.Private, writeErr) }()
 
 	updated, err := r.client.GetReservation(ctx, target, data.BuildQuery())
 	if err != nil {
@@ -336,7 +338,7 @@ func (r *ReservationResource) Delete(ctx context.Context, req resource.DeleteReq
 	}
 
 	if err := r.client.DeleteReservation(ctx, target, data.BuildQuery()); err != nil {
-		addDeleteError(&resp.Diagnostics, "Error Deleting Reservation", err)
+		addDeleteError(ctx, &resp.Diagnostics, resp.Private, "Error Deleting Reservation", err)
 	}
 }
 

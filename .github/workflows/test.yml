@@ -86,6 +86,8 @@ jobs:
 
       - run: make testacc
 
+      - run: make testacc-memfile
+
       - name: Show Kea server logs
         if: failure()
         run: docker compose --file testing/docker-compose.yml logs --no-color --tail 500

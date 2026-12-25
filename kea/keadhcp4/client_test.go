@@ -12,15 +12,16 @@ import (
 	"github.com/wfdewith/terraform-provider-kea/kea/keaquery"
 )
 
-// fakeServer answers success to every command except those in answers.
+// fakeServer uses answers after skip commands.
 type fakeServer struct {
 	answers  map[string]kea.CommandResponse
+	skip     int
 	commands []string
 }
 
 func (f *fakeServer) Send(ctx context.Context, req kea.CommandRequest, resp *kea.CommandResponse) error {
 	f.commands = append(f.commands, req.Command)
-	if answer, ok := f.answers[req.Command]; ok {
+	if answer, ok := f.answers[req.Command]; ok && len(f.commands) > f.skip {
 		*resp = answer
 		return nil
 	}
@@ -42,13 +43,13 @@ func deleteReservation(client *keadhcp4.Client) error {
 	return client.DeleteReservation(context.Background(), kea.OperationTargetMemory, testQuery)
 }
 
-func TestClient_configWriteAfterChange(t *testing.T) {
+func TestClient_configWriteAroundChange(t *testing.T) {
 	server := &fakeServer{}
 
 	if err := deleteReservation(keadhcp4.NewClient(server)); err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"reservation-del", "config-write"}; !slices.Equal(server.commands, want) {
+	if want := []string{"config-write", "reservation-del", "config-write"}; !slices.Equal(server.commands, want) {
 		t.Fatalf("commands: %v, expected %v", server.commands, want)
 	}
 }
@@ -61,13 +62,26 @@ func TestClient_noConfigWriteAfterFailedChange(t *testing.T) {
 	if err == nil || errors.As(err, &writeErr) {
 		t.Fatalf("expected the reservation-del error, got %v", err)
 	}
-	if want := []string{"reservation-del"}; !slices.Equal(server.commands, want) {
+	if want := []string{"config-write", "reservation-del"}; !slices.Equal(server.commands, want) {
+		t.Fatalf("commands: %v, expected %v", server.commands, want)
+	}
+}
+
+func TestClient_noChangeAfterFailedConfigWrite(t *testing.T) {
+	server := &fakeServer{answers: map[string]kea.CommandResponse{"config-write": failing("config-write")}}
+
+	err := deleteReservation(keadhcp4.NewClient(server))
+	var writeErr *keadhcp4.ConfigWriteError
+	if err == nil || errors.As(err, &writeErr) {
+		t.Fatalf("expected an error that is not a ConfigWriteError, got %v", err)
+	}
+	if want := []string{"config-write"}; !slices.Equal(server.commands, want) {
 		t.Fatalf("commands: %v, expected %v", server.commands, want)
 	}
 }
 
 func TestClient_configWriteError(t *testing.T) {
-	server := &fakeServer{answers: map[string]kea.CommandResponse{"config-write": failing("config-write")}}
+	server := &fakeServer{answers: map[string]kea.CommandResponse{"config-write": failing("config-write")}, skip: 1}
 
 	err := deleteReservation(keadhcp4.NewClient(server))
 	var writeErr *keadhcp4.ConfigWriteError

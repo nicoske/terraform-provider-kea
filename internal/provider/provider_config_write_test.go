@@ -104,7 +104,7 @@ func TestAccProvider_configWriteOutsideConfigDir(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config:      testAccProviderConfig_configWrite("/tmp/kea-dhcp4.conf", mac, "10.67.0.243"),
-				ExpectError: regexp.MustCompile(`reservation added but config-write failed(.|\s)+same\s+directory\s+as\s+the\s+config\s+file`),
+				ExpectError: regexp.MustCompile(`config-write failed,\s+so\s+nothing\s+was\s+changed(.|\s)+same\s+directory\s+as\s+the\s+config\s+file`),
 			},
 		},
 	})

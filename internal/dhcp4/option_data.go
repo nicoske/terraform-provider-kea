@@ -5,11 +5,9 @@ import (
 	"math"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	dsschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -92,11 +90,8 @@ func optionDataBlock(description string) schema.SetNestedBlock {
 				},
 			},
 			Validators: []validator.Object{
+				optionIdentifierValidator{},
 				optionValueValidator{},
-				objectvalidator.AtLeastOneOf(
-					path.MatchRoot("name"),
-					path.MatchRoot("code"),
-				),
 			},
 		},
 	}

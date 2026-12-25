@@ -646,6 +646,36 @@ func TestAccSubnet_invalidPoolAtPlan(t *testing.T) {
 	}
 }
 
+func TestAccSubnet_optionWithoutIdentifierAtPlan(t *testing.T) {
+	option := `
+  option_data {
+    data = "acc.example"
+  }
+`
+	testCases := map[string]string{
+		"subnet": testAccSubnetConfig_withBlocks(122, "10.67.25.0/24", option),
+		"pool": testAccSubnetConfig_withBlocks(122, "10.67.25.0/24", `
+  pools {
+    pool = "10.67.25.10 - 10.67.25.20"
+`+option+`
+  }
+`),
+	}
+
+	for name, config := range testCases {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+				Steps: []resource.TestStep{{
+					Config:      config,
+					PlanOnly:    true,
+					ExpectError: regexp.MustCompile("Missing Option Identifier"),
+				}},
+			})
+		})
+	}
+}
+
 func TestAccSubnet_poolOutsideSubnetFails(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,

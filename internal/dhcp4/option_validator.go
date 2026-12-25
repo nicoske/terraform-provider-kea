@@ -7,6 +7,26 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+type optionIdentifierValidator struct{}
+
+func (optionIdentifierValidator) Description(context.Context) string {
+	return "name or code must be set"
+}
+
+func (v optionIdentifierValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (optionIdentifierValidator) ValidateObject(ctx context.Context, req validator.ObjectRequest, resp *validator.ObjectResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	attrs := req.ConfigValue.Attributes()
+	if attrs["name"].IsNull() && attrs["code"].IsNull() {
+		resp.Diagnostics.AddAttributeError(req.Path, "Missing Option Identifier", "At least one of name or code must be set.")
+	}
+}
+
 type optionValueValidator struct{}
 
 func (optionValueValidator) Description(context.Context) string {

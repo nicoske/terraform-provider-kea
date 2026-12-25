@@ -38,7 +38,32 @@ func (c *Client) GetSubnet(ctx context.Context, query keaquery.SubnetQuery) (*Su
 		return nil, nil
 	}
 
-	return &result.Subnet4[0], nil
+	subnet := &result.Subnet4[0]
+	subnet.SharedNetworkName, err = c.sharedNetworkName(ctx, subnet.ID)
+	if err != nil {
+		return nil, fmt.Errorf("reading shared network of subnet %d: %w", subnet.ID, err)
+	}
+	return subnet, nil
+}
+
+// subnet4-get does not report it
+func (c *Client) sharedNetworkName(ctx context.Context, id uint32) (*string, error) {
+	result, err := kea.ExecWithResponse[struct {
+		Subnets []struct {
+			ID                uint32  `json:"id"`
+			SharedNetworkName *string `json:"shared-network-name"`
+		} `json:"subnets"`
+	}](ctx, c.transport, "subnet4-list", struct{}{})
+	if err != nil || result == nil {
+		return nil, err
+	}
+
+	for _, subnet := range result.Subnets {
+		if subnet.ID == id {
+			return subnet.SharedNetworkName, nil
+		}
+	}
+	return nil, nil
 }
 
 func (c *Client) AddSubnet(ctx context.Context, subnet Subnet) error {

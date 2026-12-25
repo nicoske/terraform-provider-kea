@@ -1,0 +1,102 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:best-practices", ":semanticCommits"],
+  ignorePresets: [":semanticPrefixFixDepsChoreOthers"],
+  forkProcessing: "enabled",
+  timezone: "UTC",
+  schedule: ["before 6am on monday"],
+  minimumReleaseAge: "3 days",
+  prConcurrentLimit: 4,
+  rebaseWhen: "conflicted",
+  labels: ["dependencies"],
+  semanticCommitType: "build",
+  semanticCommitScope: "deps",
+  dependencyDashboard: { enabled: true },
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: {
+    enabled: true,
+    groupName: "vulnerable dependencies",
+    labels: ["dependencies", "security"],
+  },
+  postUpdateOptions: ["gomodTidy", "gomodUpdateImportPaths"],
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: ["testing/kea-matrix.json"],
+      matchStrings: ['"version": "(?<currentValue>[^"]+)"'],
+      depNameTemplate: "docker.cloudsmith.io/isc/docker/kea-dhcp4",
+      datasourceTemplate: "docker",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["Makefile"],
+      matchStrings: ["GO_VERSION := (?<currentValue>\\S+)"],
+      depNameTemplate: "go",
+      datasourceTemplate: "golang-version",
+      depTypeTemplate: "golang",
+    },
+  ],
+  packageRules: [
+    {
+      matchManagers: ["gomod"],
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      groupName: "go modules",
+    },
+    {
+      matchPackageNames: ["/^github\\.com/hashicorp/terraform-plugin-/"],
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      groupName: "terraform plugins",
+    },
+    {
+      matchManagers: ["github-actions"],
+      semanticCommitType: "ci",
+    },
+    {
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "digest", "pin", "pinDigest"],
+      groupName: "github actions",
+    },
+    {
+      matchUpdateTypes: ["major"],
+      dependencyDashboardApproval: true,
+    },
+    {
+      matchDepTypes: ["golang"],
+      rangeStrategy: "bump",
+      separateMinorPatch: true,
+      groupName: "go",
+    },
+    {
+      matchDepTypes: ["golang"],
+      matchUpdateTypes: ["major", "minor"],
+      dependencyDashboardApproval: true,
+    },
+    {
+      matchDatasources: ["docker"],
+      minimumReleaseAge: null, // no release dates
+    },
+    {
+      matchFileNames: ["testing/kea-matrix.json"],
+      groupName: "kea",
+      pinDigests: false,
+    },
+    {
+      // stable
+      matchFileNames: ["testing/kea-matrix.json"],
+      matchCurrentValue: "/^\\d+\\.\\d*[02468]\\./",
+      allowedVersions: "/^\\d+\\.\\d*[02468]\\.\\d+$/",
+    },
+    {
+      // LTS
+      matchFileNames: ["testing/kea-matrix.json"],
+      matchCurrentValue: "/^3\\.0\\./",
+      allowedVersions: "/^3\\.0\\.\\d+$/",
+    },
+    {
+      // development
+      matchFileNames: ["testing/kea-matrix.json"],
+      matchCurrentValue: "/^\\d+\\.\\d*[13579]\\./",
+      allowedVersions: "/^\\d+\\.\\d*[13579]\\.\\d+$/",
+    },
+  ],
+}

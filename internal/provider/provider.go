@@ -61,7 +61,7 @@ func (p *KeaProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *
 		Attributes: map[string]schema.Attribute{
 			"dhcp4": schema.SingleNestedAttribute{
 				Optional:    true,
-				Description: "Connection settings for the Kea DHCPv4 server. Every change to the running configuration is followed by `config-write`, so that Kea keeps it across restarts.",
+				Description: "Connection settings for the Kea DHCPv4 server. Every change to the running configuration is followed by `config-write`, so that Kea keeps it across restarts. Changes are refused while `config-write` fails.",
 				Attributes: map[string]schema.Attribute{
 					"address": schema.StringAttribute{
 						Optional: true,

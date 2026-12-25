@@ -28,6 +28,7 @@ import (
 
 var _ resource.ResourceWithConfigure = (*SubnetResource)(nil)
 var _ resource.ResourceWithImportState = (*SubnetResource)(nil)
+var _ resource.ResourceWithModifyPlan = (*SubnetResource)(nil)
 
 type SubnetResource struct {
 	client *keadhcp4.Client
@@ -263,6 +264,10 @@ func (r *SubnetResource) Configure(ctx context.Context, req resource.ConfigureRe
 	r.client = keaClients.DHCP4
 }
 
+func (r *SubnetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	planUnsaved(ctx, req, resp, path.Root("shared_network_name"))
+}
+
 func (r *SubnetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data SubnetModel
 
@@ -286,7 +291,7 @@ func (r *SubnetResource) Create(ctx context.Context, req resource.CreateRequest,
 		resp.Diagnostics.AddError("Error Adding Subnet", writeErr.Error())
 		return
 	}
-	defer addConfigWriteError(&resp.Diagnostics, writeErr)
+	defer func() { addCreateWriteError(ctx, &resp.Diagnostics, resp.Private, writeErr) }()
 
 	created, err := r.client.GetSubnet(ctx, data.BuildQuery())
 	if err != nil {
@@ -319,9 +324,10 @@ func (r *SubnetResource) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 
 	if subnet == nil {
-		resp.State.RemoveResource(ctx)
+		readMissing(ctx, req, resp)
 		return
 	}
+	readFound(ctx, req, resp)
 
 	resp.Diagnostics.Append(data.FromAPI(ctx, subnet)...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -350,7 +356,7 @@ func (r *SubnetResource) Update(ctx context.Context, req resource.UpdateRequest,
 		resp.Diagnostics.AddError("Error Updating Subnet", writeErr.Error())
 		return
 	}
-	defer addConfigWriteError(&resp.Diagnostics, writeErr)
+	defer func() { addUpdateWriteError(ctx, &resp.Diagnostics, resp.Private, writeErr) }()
 
 	updated, err := r.client.GetSubnet(ctx, data.BuildQuery())
 	if err != nil {
@@ -377,7 +383,7 @@ func (r *SubnetResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	}
 
 	if err := r.client.DeleteSubnet(ctx, uint32(data.ID.ValueInt64())); err != nil {
-		addDeleteError(&resp.Diagnostics, "Error Deleting Subnet", err)
+		addDeleteError(ctx, &resp.Diagnostics, resp.Private, "Error Deleting Subnet", err)
 	}
 }
 

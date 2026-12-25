@@ -24,6 +24,7 @@ test:
 	$(GO) get -t ./...
 	$(GO) test -parallel $$(nproc) -race -timeout 60m -v ./...
 
+# packages share the servers
 testacc:
 	KEA_DHCP4_ADDRESS=$(KEA_DHCP4_ADDRESS) \
 	KEA_DHCP4_HTTP_USERNAME=$(KEA_DHCP4_HTTP_USERNAME) \
@@ -33,7 +34,7 @@ testacc:
 	KEA_DHCP4_MEMFILE_ADDRESS=$(KEA_DHCP4_MEMFILE_ADDRESS) \
 	KEA_DHCP4_MEMFILE_CONFIG_FILE=$(KEA_DHCP4_MEMFILE_CONFIG_FILE) \
 	TF_LOG=$(TF_LOG) TF_ACC=1 \
-	$(GO) test -parallel 4 -v -race -count=1 $(TESTARGS) -timeout 60m ./internal/...
+	$(GO) test -p 1 -parallel 4 -v -race -count=1 $(TESTARGS) -timeout 60m ./internal/...
 
 testacc-matrix:
 	@for v in $(KEA_TEST_VERSIONS); do ./testing/testacc.sh $$v || exit 1; done

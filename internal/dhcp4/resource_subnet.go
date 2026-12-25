@@ -57,12 +57,10 @@ func (r *SubnetResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				},
 			},
 			"subnet": schema.StringAttribute{
-				Description: "Subnet prefix in CIDR notation (e.g., `192.0.2.0/24`).",
-				Required:    true,
-				CustomType:  cidrtypes.IPv4PrefixType{},
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
-				},
+				Description: "Subnet prefix in CIDR notation (e.g., `192.0.2.0/24`). " +
+					"Changing it keeps leases and reservations.",
+				Required:   true,
+				CustomType: cidrtypes.IPv4PrefixType{},
 			},
 			"shared_network_name": schema.StringAttribute{
 				Description: "Name of the shared network the subnet belongs to, if any. Shared networks are not managed by this resource.",

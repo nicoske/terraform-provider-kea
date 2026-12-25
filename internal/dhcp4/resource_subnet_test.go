@@ -577,18 +577,21 @@ func TestAccSubnet_changeIdentity(t *testing.T) {
 	testCases := map[string]struct {
 		idBefore, idAfter         uint32
 		subnetBefore, subnetAfter string
+		action                    plancheck.ResourceActionType
 	}{
 		"subnet": {
 			idBefore:     109,
 			idAfter:      109,
 			subnetBefore: "10.67.18.64/27",
 			subnetAfter:  "10.67.18.96/27",
+			action:       plancheck.ResourceActionUpdate,
 		},
 		"id": {
 			idBefore:     110,
 			idAfter:      114,
 			subnetBefore: "10.67.18.128/27",
 			subnetAfter:  "10.67.18.128/27",
+			action:       plancheck.ResourceActionDestroyBeforeCreate,
 		},
 	}
 
@@ -605,7 +608,7 @@ func TestAccSubnet_changeIdentity(t *testing.T) {
 						Config: testAccSubnetConfig_basic(tc.idAfter, tc.subnetAfter),
 						ConfigPlanChecks: resource.ConfigPlanChecks{
 							PreApply: []plancheck.PlanCheck{
-								plancheck.ExpectResourceAction("kea_dhcp4_subnet.test", plancheck.ResourceActionDestroyBeforeCreate),
+								plancheck.ExpectResourceAction("kea_dhcp4_subnet.test", tc.action),
 							},
 						},
 						Check: resource.ComposeAggregateTestCheckFunc(

@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/wfdewith/terraform-provider-kea/internal/acctest"
 	"github.com/wfdewith/terraform-provider-kea/kea"
+	"github.com/wfdewith/terraform-provider-kea/kea/keadhcp4"
 )
 
 func TestAccSubnet_updateKeepsOtherSettings(t *testing.T) {
@@ -112,6 +113,67 @@ resource "kea_dhcp4_subnet" "test" {
 				Config:           config("pxelinux.0", "10.67.30.30"),
 				ConfigPlanChecks: update,
 				Check:            check(resized),
+			},
+		},
+	})
+}
+
+func TestAccSubnet_changePrefixKeepsReservations(t *testing.T) {
+	acctest.PreCheckMemfile(t)
+
+	const id = 131
+	config := func(subnet, pool string) string {
+		return acctest.ProviderConfigMemfile() + fmt.Sprintf(`
+resource "kea_dhcp4_subnet" "test" {
+  id     = %d
+  subnet = %q
+
+  pools {
+    pool = %q
+  }
+}
+`, id, subnet, pool)
+	}
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("10.67.31.0/25", "10.67.31.10 - 10.67.31.20"),
+				PostApplyFunc: func() {
+					hostname := "unmanaged"
+					err := testAccMemfileClient().AddReservation(context.Background(), kea.OperationTargetMemory, keadhcp4.Reservation{
+						SubnetID:  id,
+						HWAddress: kea.ByteString{0x02, 0xac, 0x10, 0x00, 0x01, 0x31},
+						Hostname:  &hostname,
+					})
+					if err != nil {
+						t.Fatalf("failed to add reservation: %v", err)
+					}
+				},
+			},
+			{
+				Config: config("10.67.32.0/24", "10.67.32.10 - 10.67.32.20"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("kea_dhcp4_subnet.test", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: func(*terraform.State) error {
+					if got := testAccMemfileSubnet(t, id)["subnet"]; got != "10.67.32.0/24" {
+						return fmt.Errorf("subnet in Kea has prefix %v", got)
+					}
+					hosts := testAccMemfileCommand(t, "reservation-get-all", fmt.Sprintf(`{"subnet-id": %d, "operation-target": "memory"}`, id))
+					if hosts == nil || len(hosts["hosts"].([]any)) != 1 {
+						return fmt.Errorf("reservation not in Kea: %v", hosts)
+					}
+
+					subnet := testAccMemfileFileSubnet(t, id)
+					if subnet["subnet"] != "10.67.32.0/24" || len(subnet["reservations"].([]any)) != 1 {
+						return fmt.Errorf("subnet in the configuration file: %v", subnet)
+					}
+					return nil
+				},
 			},
 		},
 	})

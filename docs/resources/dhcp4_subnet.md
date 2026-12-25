@@ -108,7 +108,7 @@ resource "kea_dhcp4_subnet" "lab" {
 ### Required
 
 - `id` (Number) Subnet ID. Must be unique within the server. Kea only assigns IDs itself when no subnet has an explicit ID, so the ID is always set explicitly.
-- `subnet` (String) Subnet prefix in CIDR notation (e.g., `192.0.2.0/24`).
+- `subnet` (String) Subnet prefix in CIDR notation (e.g., `192.0.2.0/24`). Changing it keeps leases and reservations.
 
 ### Optional
 

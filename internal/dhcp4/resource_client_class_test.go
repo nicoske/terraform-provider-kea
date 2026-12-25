@@ -144,6 +144,33 @@ func TestAccClientClass_withOptionData(t *testing.T) {
 	})
 }
 
+func TestAccClientClass_optionDataEmptyClientClasses(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+%s
+
+resource "kea_dhcp4_client_class" "test" {
+  name = "acc-empty-option-classes"
+
+  option_data {
+    name           = "domain-name"
+    data           = "acc.example"
+    client_classes = []
+  }
+}
+`, acctest.ProviderConfig()),
+				Check: resource.TestCheckTypeSetElemNestedAttrs("kea_dhcp4_client_class.test", "option_data.*", map[string]string{
+					"name":             "domain-name",
+					"client_classes.#": "0",
+				}),
+			},
+		},
+	})
+}
+
 func TestAccClientClass_withOptionDef(t *testing.T) {
 	name := "acc-class-option-def"
 	resourceName := "kea_dhcp4_client_class.test"

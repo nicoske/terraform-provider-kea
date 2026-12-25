@@ -24,3 +24,6 @@ KEA_VERSION="$version" docker compose --file "$compose_file" up --detach --wait
 
 echo "==> Kea $version: running acceptance tests"
 make -C "$repo_root" testacc
+
+echo "==> Kea $version: running subnet and class tests without a hosts database"
+make -C "$repo_root" testacc-memfile

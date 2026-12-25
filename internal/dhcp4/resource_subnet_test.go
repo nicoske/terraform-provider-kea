@@ -2,15 +2,19 @@ package dhcp4_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
 	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/wfdewith/terraform-provider-kea/internal/acctest"
+	"github.com/wfdewith/terraform-provider-kea/kea"
 	"github.com/wfdewith/terraform-provider-kea/kea/keaquery"
 )
 
@@ -644,6 +648,90 @@ func TestAccSubnet_invalidPoolAtPlan(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestAccSubnet_optionWithoutIdentifierAtPlan(t *testing.T) {
+	option := `
+  option_data {
+    data = "acc.example"
+  }
+`
+	testCases := map[string]string{
+		"subnet": testAccSubnetConfig_withBlocks(122, "10.67.25.0/24", option),
+		"pool": testAccSubnetConfig_withBlocks(122, "10.67.25.0/24", `
+  pools {
+    pool = "10.67.25.10 - 10.67.25.20"
+`+option+`
+  }
+`),
+	}
+
+	for name, config := range testCases {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+				Steps: []resource.TestStep{{
+					Config:      config,
+					PlanOnly:    true,
+					ExpectError: regexp.MustCompile("Missing Option Identifier"),
+				}},
+			})
+		})
+	}
+}
+
+func TestAccSubnet_sharedNetworkName(t *testing.T) {
+	const id, network = 123, "acc-shared-network"
+	resourceName := "kea_dhcp4_subnet.test"
+	config := func(bootFileName string) string {
+		return testAccSubnetConfig_withBlocks(id, "10.67.26.0/24", fmt.Sprintf(`
+  boot_file_name = %q
+`, bootFileName)) + `
+data "kea_dhcp4_subnet" "test" {
+  id = kea_dhcp4_subnet.test.id
+}
+`
+	}
+	command := func(command, arguments string) {
+		t.Helper()
+		transport := &kea.HTTPTransport{Endpoint: os.Getenv("KEA_DHCP4_ADDRESS")}
+		if err := kea.Exec(context.Background(), transport, command, json.RawMessage(arguments)); err != nil {
+			t.Fatalf("%s: %v", command, err)
+		}
+	}
+	check := resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckResourceAttr(resourceName, "shared_network_name", network),
+		resource.TestCheckResourceAttr("data.kea_dhcp4_subnet.test", "shared_network_name", network),
+	)
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy: func(*terraform.State) error {
+			command("network4-del", fmt.Sprintf(`{"name": %q}`, network))
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: config("pxelinux.0"),
+				Check:  resource.TestCheckNoResourceAttr(resourceName, "shared_network_name"),
+				PostApplyFunc: func() {
+					command("network4-add", fmt.Sprintf(`{"shared-networks": [{"name": %q}]}`, network))
+					command("network4-subnet-add", fmt.Sprintf(`{"name": %q, "id": %d}`, network, id))
+				},
+			},
+			{
+				Config: config("pxelinux.0"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: check,
+			},
+			{
+				Config: config("pxelinux.1"),
+				Check:  check,
+			},
+		},
+	})
 }
 
 func TestAccSubnet_poolOutsideSubnetFails(t *testing.T) {

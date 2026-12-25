@@ -5,7 +5,8 @@ subcategory: ""
 description: |-
   Manages a DHCPv4 client class in the Kea DHCP server. Client classes group clients by a test expression and assign options, boot parameters and lease lifetimes to them.
   Kea evaluates client classes in the order they are defined, and class-add appends a new class at the end of the list. A class created by this resource is therefore evaluated after the classes from the configuration file and after the classes created before it. A class can only refer to classes defined before it, so use references or depends_on to create classes in the right order.
-  Important: Requires the class_cmds hook library. Kea keeps classes added through class_cmds in memory only.
+  Every change is saved to the configuration file of the server with config-write.
+  Important: Requires the class_cmds hook library.
 ---
 
 # kea_dhcp4_client_class (Resource)
@@ -14,7 +15,9 @@ Manages a DHCPv4 client class in the Kea DHCP server. Client classes group clien
 
 Kea evaluates client classes in the order they are defined, and `class-add` appends a new class at the end of the list. A class created by this resource is therefore evaluated after the classes from the configuration file and after the classes created before it. A class can only refer to classes defined before it, so use references or `depends_on` to create classes in the right order.
 
-**Important:** Requires the `class_cmds` hook library. Kea keeps classes added through `class_cmds` in memory only.
+Every change is saved to the configuration file of the server with `config-write`.
+
+**Important:** Requires the `class_cmds` hook library.
 
 ## Example Usage
 

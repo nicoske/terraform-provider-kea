@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"time"
 )
 
 var _ Transport = &UnixTransport{}
@@ -18,11 +19,25 @@ type Transport interface {
 	Send(ctx context.Context, req CommandRequest, resp *CommandResponse) error
 }
 
+// DefaultTimeout applies per command.
+const DefaultTimeout = time.Minute
+
+func withTimeout(ctx context.Context, timeout time.Duration) (context.Context, context.CancelFunc) {
+	if timeout == 0 {
+		timeout = DefaultTimeout
+	}
+	return context.WithTimeout(ctx, timeout)
+}
+
 type UnixTransport struct {
 	SocketPath string
+	Timeout    time.Duration
 }
 
 func (t *UnixTransport) Send(ctx context.Context, req CommandRequest, resp *CommandResponse) error {
+	ctx, cancel := withTimeout(ctx, t.Timeout)
+	defer cancel()
+
 	dialer := net.Dialer{}
 	conn, err := dialer.DialContext(ctx, "unix", t.SocketPath)
 	if err != nil {
@@ -53,9 +68,13 @@ type HTTPTransport struct {
 	Client   *http.Client
 	Username string
 	Password string
+	Timeout  time.Duration
 }
 
 func (t *HTTPTransport) Send(ctx context.Context, req CommandRequest, resp *CommandResponse) error {
+	ctx, cancel := withTimeout(ctx, t.Timeout)
+	defer cancel()
+
 	client := t.Client
 	if client == nil {
 		client = http.DefaultClient

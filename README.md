@@ -9,6 +9,9 @@ This provider enables Infrastructure as Code management of Kea DHCP servers
 through their control channel API. It allows you to manage DHCP reservations
 programmatically without requiring server restarts.
 
+This repository is a maintained fork of
+[wfdewith/terraform-provider-kea](https://github.com/wfdewith/terraform-provider-kea).
+
 Currently supported:
 - DHCPv4 host reservations (resource and data source)
 - DHCPv4 client classes (resource and data source)
@@ -17,9 +20,11 @@ Currently supported:
 
 ## Requirements
 
-- [Terraform](https://www.terraform.io/downloads.html) >= 1.0
-- [Go](https://golang.org/doc/install) >= 1.24 (for building from source)
-- A Kea DHCP server with a control channel configured
+- [OpenTofu](https://opentofu.org/docs/intro/install/) or
+  [Terraform](https://developer.hashicorp.com/terraform/install) >= 1.0
+- [Go](https://go.dev/doc/install) >= 1.26 (for building from source)
+- A Kea DHCP server with a control channel configured. The provider is tested
+  against the versions in [`testing/kea-matrix.json`](testing/kea-matrix.json).
 
 ### Kea Server Configuration
 
@@ -45,13 +50,18 @@ control socket and hook library configuration.
 
 ## Installation
 
-### Terraform Registry
+### OpenTofu and Terraform registries
+
+The provider is published as `nicoske/kea` on the
+[OpenTofu Registry](https://search.opentofu.org/provider/nicoske/kea/latest) and
+the [Terraform Registry](https://registry.terraform.io/providers/nicoske/kea/latest).
 
 ```terraform
 terraform {
   required_providers {
     kea = {
-      source = "wfdewith/kea"
+      source  = "nicoske/kea"
+      version = "~> 0.3"
     }
   }
 }
@@ -60,17 +70,18 @@ terraform {
 ### Building from Source
 
 ```sh
-git clone https://github.com/wfdewith/terraform-provider-kea.git
+git clone https://github.com/nicoske/terraform-provider-kea.git
 cd terraform-provider-kea
 make build
 ```
 
-To use a locally built provider, add a dev override to your `~/.terraformrc`:
+To use a locally built provider, add a dev override to your `~/.tofurc` (OpenTofu) or
+`~/.terraformrc` (Terraform):
 
 ```hcl
 provider_installation {
   dev_overrides {
-    "wfdewith/kea" = "/path/to/terraform-provider-kea"
+    "nicoske/kea" = "/path/to/terraform-provider-kea"
   }
   direct {}
 }

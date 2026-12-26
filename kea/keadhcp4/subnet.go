@@ -75,6 +75,9 @@ func (c *Client) AddSubnet(ctx context.Context, subnet Subnet) error {
 
 // UpdateSubnet keeps the settings Subnet does not model.
 func (c *Client) UpdateSubnet(ctx context.Context, subnet Subnet) error {
+	c.changes.Lock()
+	defer c.changes.Unlock()
+
 	current, err := kea.ExecWithResponse[struct {
 		Subnet4 []json.RawMessage `json:"subnet4"`
 	}](ctx, c.transport, "subnet4-get", keaquery.SubnetByID(subnet.ID))
@@ -102,7 +105,7 @@ func (c *Client) UpdateSubnet(ctx context.Context, subnet Subnet) error {
 		return fmt.Errorf("merging current subnet: %w", err)
 	}
 
-	return c.exec(ctx, "subnet updated", "subnet4-update", struct {
+	return c.execLocked(ctx, "subnet updated", "subnet4-update", struct {
 		Subnet4 []json.RawMessage `json:"subnet4"`
 	}{[]json.RawMessage{merged}})
 }

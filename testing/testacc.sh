@@ -12,6 +12,12 @@ if [ -z "$version" ]; then
 	exit 2
 fi
 
+KEA_DIGEST=$(jq -er --arg v "$version" '.[] | select(.version == $v).digest' "$script_dir/kea-matrix.json") || {
+	echo "Kea $version is not in kea-matrix.json" >&2
+	exit 2
+}
+export KEA_DIGEST
+
 teardown() {
 	KEA_VERSION="$version" docker compose --file "$compose_file" down --volumes --remove-orphans
 }

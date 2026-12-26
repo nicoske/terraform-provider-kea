@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -16,7 +16,7 @@ services:
       start_period: 60s
 
   kea-dhcp4:
-    image: docker.cloudsmith.io/isc/docker/kea-dhcp4:${KEA_VERSION}
+    image: docker.cloudsmith.io/isc/docker/kea-dhcp4:${KEA_VERSION}@${KEA_DIGEST}
     restart: unless-stopped
     cap_add:
       - NET_ADMIN
@@ -49,7 +49,7 @@ services:
       start_period: 120s
 
   kea-dhcp4-memfile:
-    image: docker.cloudsmith.io/isc/docker/kea-dhcp4:${KEA_VERSION}
+    image: docker.cloudsmith.io/isc/docker/kea-dhcp4:${KEA_VERSION}@${KEA_DIGEST}
     restart: unless-stopped
     cap_add:
       - NET_ADMIN

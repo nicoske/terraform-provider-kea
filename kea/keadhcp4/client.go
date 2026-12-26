@@ -13,6 +13,8 @@ type Client struct {
 	transport           kea.Transport
 	configWriteFilename string
 
+	changes sync.Mutex // one change at a time
+
 	mu      sync.Mutex
 	version *version.Version
 	target  kea.OperationTarget
@@ -69,8 +71,14 @@ func (e *ConfigWriteError) Unwrap() error {
 	return e.Err
 }
 
-// exec runs command between two config-write.
 func (c *Client) exec(ctx context.Context, done, command string, arguments any) error {
+	c.changes.Lock()
+	defer c.changes.Unlock()
+	return c.execLocked(ctx, done, command, arguments)
+}
+
+// execLocked runs command between two config-write, with changes locked.
+func (c *Client) execLocked(ctx context.Context, done, command string, arguments any) error {
 	if err := c.ConfigWrite(ctx, c.configWriteFilename); err != nil {
 		return fmt.Errorf("config-write failed, so nothing was changed: %w", err)
 	}

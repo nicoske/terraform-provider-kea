@@ -23,7 +23,7 @@
     {
       customType: "regex",
       managerFilePatterns: ["testing/kea-matrix.json"],
-      matchStrings: ['"version": "(?<currentValue>[^"]+)"'],
+      matchStrings: ['"version": "(?<currentValue>[^"]+)", "digest": "(?<currentDigest>sha256:[a-f0-9]+)"'],
       depNameTemplate: "docker.cloudsmith.io/isc/docker/kea-dhcp4",
       datasourceTemplate: "docker",
     },
@@ -78,7 +78,6 @@
     {
       matchFileNames: ["testing/kea-matrix.json"],
       groupName: "kea",
-      pinDigests: false,
     },
     {
       // stable

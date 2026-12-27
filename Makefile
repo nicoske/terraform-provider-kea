@@ -13,7 +13,7 @@ KEA_DHCP4_MEMFILE_CONFIG_FILE ?= $(CURDIR)/testing/config-memfile/kea-dhcp4.conf
 KEA_MATRIX_FILE := testing/kea-matrix.json
 KEA_TEST_VERSIONS ?= $(shell jq -r '.[].version' $(KEA_MATRIX_FILE))
 
-GO_VERSION := 1.26.0
+GO_VERSION := 1.26.12
 
 default: build
 

@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -44,7 +44,7 @@ jobs:
           args: build --snapshot
 
   kea-matrix:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       kea: ${{ steps.matrix.outputs.kea }}
     steps:
@@ -55,7 +55,7 @@ jobs:
   test:
     name: test (Go ${{ matrix.go }}, Kea ${{ matrix.kea.version }})
     needs: kea-matrix
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -94,7 +94,7 @@ jobs:
         run: docker compose --file testing/docker-compose.yml logs --no-color --tail 500
 
   lint:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Setup Go

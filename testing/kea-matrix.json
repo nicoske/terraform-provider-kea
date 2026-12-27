@@ -1,5 +1,5 @@
 [
-  { "version": "3.0.3", "digest": "sha256:ab73f52bca146a8df749490d464ca3b3f21cd00e114e6ed01cbb85b1bfc5ca32", "stable": true },
+  { "version": "3.0.5", "digest": "sha256:5dbb6c69c0ffdc25163fc0b1726d226bfae648fb069350dfabecd8863d61c058", "stable": true },
   { "version": "3.2.1", "digest": "sha256:946be1df56856233f75443a61fd49c030daa9b07f183d68d5f9153637bb8c266", "stable": true },
-  { "version": "3.3.1", "digest": "sha256:3bfcfe7c74d09cd8dc1ff405c858a3f6fcf8bb3da8c4df584b488c285dc0570c", "stable": false }
+  { "version": "3.3.4", "digest": "sha256:ad2bcfd0f49525526dcada029821eeae29d6f3d8dda3696149d0f003c45d6b47", "stable": false }
 ]

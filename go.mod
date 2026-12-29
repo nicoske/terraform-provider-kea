@@ -1,6 +1,6 @@
 module github.com/wfdewith/terraform-provider-kea
 
-go 1.26.12
+go 1.27.5
 
 require (
 	github.com/hashicorp/go-version v1.9.0

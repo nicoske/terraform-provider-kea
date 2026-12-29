@@ -22,7 +22,7 @@ Currently supported:
 
 - [OpenTofu](https://opentofu.org/docs/intro/install/) or
   [Terraform](https://developer.hashicorp.com/terraform/install) >= 1.0
-- [Go](https://go.dev/doc/install) >= 1.26 (for building from source)
+- [Go](https://go.dev/doc/install) >= 1.27 (for building from source)
 - A Kea DHCP server with a control channel configured. The provider is tested
   against the versions in [`testing/kea-matrix.json`](testing/kea-matrix.json).
 

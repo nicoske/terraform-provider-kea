@@ -23,19 +23,13 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-26.04
-    strategy:
-      fail-fast: false
-      matrix:
-        go:
-          - oldstable
-          - stable
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Setup Go ${{ matrix.go }}
+      - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
         with:
-          go-version: ${{ matrix.go }}
+          go-version-file: go.mod
 
       - name: Run GoReleaser in build mode to test all release platforms
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de  # v7.3.0
@@ -53,15 +47,12 @@ jobs:
         run: echo "kea=$(jq -c . testing/kea-matrix.json)" >> "$GITHUB_OUTPUT"
 
   test:
-    name: test (Go ${{ matrix.go }}, Kea ${{ matrix.kea.version }})
+    name: test (Kea ${{ matrix.kea.version }})
     needs: kea-matrix
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        go:
-          - oldstable
-          - stable
         kea: ${{ fromJSON(needs.kea-matrix.outputs.kea) }}
     continue-on-error: ${{ !matrix.kea.stable }}
 
@@ -72,10 +63,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Setup Go ${{ matrix.go }}
+      - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
         with:
-          go-version: ${{ matrix.go }}
+          go-version-file: go.mod
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
         with:
           terraform_wrapper: false
@@ -100,7 +91,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
         with:
-          go-version: stable
+          go-version-file: go.mod
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
         with:
           terraform_wrapper: false
